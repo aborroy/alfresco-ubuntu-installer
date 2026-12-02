@@ -101,7 +101,7 @@ Alfresco Platform supports multiple deployment approaches:
 
 - **Ubuntu** 22.04 LTS or 24.04 LTS (fresh installation recommended)
 - **User** with sudo privileges
-- **Internet connectivity** for downloading packages
+- **Internet connectivity** for downloading packages. Alfresco artifacts come from the Alfresco Maven repository at `artifacts.hyland.dev` (26.3.0 and later are not on Nexus); Control Center comes from `quay.io`
 
 ### Network Ports
 
@@ -155,12 +155,13 @@ bash scripts/06-install_alfresco.sh
 # Search backend (choose based on your profile):
 #   Solr backend (profiles 7.4 / 23.x / 25.x / 26.1):
 bash scripts/07-install_solr.sh
-#   OpenSearch backend (profile 26.2):
+#   OpenSearch backend (profiles 26.2 / 26.3):
 # bash scripts/07-install_opensearch.sh
 # bash scripts/07b-install_batch_indexer.sh
 
 bash scripts/08-install_transform.sh
 bash scripts/09-build_aca.sh
+bash scripts/09b-install_control_center.sh   # Control Center (profile 26.3; skips itself otherwise)
 bash scripts/10-install_nginx.sh
 ```
 
@@ -179,6 +180,7 @@ The script starts all services in the correct order with health checks.
 | Alfresco Content App | http://localhost/ | admin / (see `alfresco.env`) |
 | Alfresco Repository | http://localhost/alfresco/ | admin / (see `alfresco.env`) |
 | Alfresco Share | http://localhost/share/ | admin / (see `alfresco.env`) |
+| Alfresco Control Center (26.3+) | http://localhost/admin/ | admin / (see `alfresco.env`) |
 | Solr Admin | http://localhost:8983/solr/ | (uses secret header) |
 | ActiveMQ Console | http://localhost:8161/ | (see `alfresco.env`) |
 
@@ -197,7 +199,8 @@ alfresco-ubuntu-installer/
 │       ├── versions-23.x.conf   # Alfresco 23.x (default)
 │       ├── versions-25.x.conf   # Alfresco 25.x
 │       ├── versions-26.1.conf   # Alfresco 26.1
-│       └── versions-26.2.conf   # Alfresco 26.2 (OpenSearch)
+│       ├── versions-26.2.conf   # Alfresco 26.2 (OpenSearch)
+│       └── versions-26.3.conf   # Alfresco 26.3 (OpenSearch, Control Center)
 ├── scripts/
 │   ├── common.sh                # Shared functions
 │   ├── 00-generate-config.sh    # Generate secure configuration
@@ -212,6 +215,7 @@ alfresco-ubuntu-installer/
 │   ├── 07b-install_batch_indexer.sh # Batch indexer (opensearch backend, 26.2+)
 │   ├── 08-install_transform.sh  # Transform Service
 │   ├── 09-build_aca.sh          # Alfresco Content App
+│   ├── 09b-install_control_center.sh # Alfresco Control Center (26.3+)
 │   ├── 10-install_nginx.sh      # Nginx reverse proxy
 │   ├── 11-start_services.sh     # Start all services
 │   ├── 12-stop_services.sh      # Stop all services
@@ -238,6 +242,7 @@ The installer supports multiple Alfresco versions through pre-configured profile
 | **25.x** | 25.2.0 | 17/21 | 10.1.x | 16 | Solr | Stable |
 | **26.1** | 26.1.0 | 21 | 10.1.x | 16 | Solr | Current (non-default) |
 | **26.2** | 26.2.0 [1] | 21 | 10.1.x | 16 | OpenSearch | Current (non-default) |
+| **26.3** | 26.3.0 | 21 | 11.0.x | 17 | OpenSearch | Current (non-default) |
 
 [1] The 26.2 profile installs Alfresco Content Services 26.2.0 but overrides the
 bundled Share application with the standalone secure Share WAR `26.2.1.2`, because
@@ -247,7 +252,7 @@ Starting with **26.2**, Alfresco replaces Solr / Alfresco Search Services with
 **Alfresco Search Community**: an OpenSearch backend indexed by the standalone
 Alfresco Elasticsearch Batch Indexing application. The active search backend is
 selected per profile via the `SEARCH_BACKEND` variable (`solr` or `opensearch`);
-profiles 7.4 through 26.1 use Solr, and 26.2 uses OpenSearch. See
+profiles 7.4 through 26.1 use Solr, and 26.2 and 26.3 use OpenSearch. See
 [Search Backends](#search-backends) below.
 
 Select a profile during configuration:
@@ -270,6 +275,9 @@ bash scripts/00-generate-config.sh --profile 26.1
 
 # Use Alfresco 26.2 (OpenSearch search backend)
 bash scripts/00-generate-config.sh --profile 26.2
+
+# Use Alfresco 26.3 (OpenSearch search backend, Control Center)
+bash scripts/00-generate-config.sh --profile 26.3
 ```
 
 The default profile remains `23.x`. The `26.1` profile updates the frontend stack
@@ -278,6 +286,12 @@ and switches the search backend to OpenSearch (see [Search Backends](#search-bac
 It also ships a standalone secure Share WAR (`26.2.1.2`) that overrides the
 insecure Share `26.2.0` bundled in the ACS distribution; scripts `05` and `06`
 download and apply this WAR automatically when the `SHARE_VERSION` variable is set.
+The `26.3` profile uses the Share WAR bundled in the 26.3.0 distribution (no
+`SHARE_VERSION`), Tomcat 11 and PostgreSQL 17, the same as the official 26.3 images.
+It also installs Alfresco Control Center, the administration UI, at `/admin/`:
+`09b-install_control_center.sh` downloads the `quay.io/alfresco/alfresco-control-center`
+image layers with `curl` (no Docker needed) and `10-install_nginx.sh` serves the
+static files. Profiles without `CONTROL_CENTER_VERSION` skip this step.
 
 ### Search Backends
 
@@ -287,7 +301,7 @@ variable in the active profile (`config/versions.conf`):
 | Backend | Profiles | Components | Install scripts |
 |---------|----------|------------|-----------------|
 | `solr` | 7.4, 23.x, 25.x, 26.1 | Alfresco Search Services (Solr 6) | `07-install_solr.sh` |
-| `opensearch` | 26.2 | OpenSearch + Alfresco Elasticsearch Batch Indexing | `07-install_opensearch.sh`, `07b-install_batch_indexer.sh` |
+| `opensearch` | 26.2, 26.3 | OpenSearch + Alfresco Elasticsearch Batch Indexing | `07-install_opensearch.sh`, `07b-install_batch_indexer.sh` |
 
 With the `opensearch` backend:
 
@@ -762,7 +776,7 @@ Success indicators
 
    Expected response: `{"status":"OK"}`
 
-**OpenSearch backend** (profile 26.2) - check the batch-indexer and the index:
+**OpenSearch backend** (profiles 26.2 / 26.3) - check the batch-indexer and the index:
 
 ```bash
 # Batch-indexer health (expect "status":"UP")
@@ -1372,7 +1386,7 @@ For detailed instructions, examples, and troubleshooting, see **[ADDONS.md](ADDO
 4. **Restrict network access** to internal ports (8080, 8983, 9200, 8161, etc.)
 5. **Keep `config/alfresco.env` secure** - it contains all passwords including admin, database, and search secrets
 6. **Regular backups** - Use the provided backup scripts
-7. **OpenSearch security** (26.2 / opensearch backend) - the security plugin is disabled and OpenSearch binds to localhost by default. Enable TLS and authentication for production (see [Enabling OpenSearch security](#enabling-opensearch-security-tls-13)).
+7. **OpenSearch security** (26.2+ / opensearch backend) - the security plugin is disabled and OpenSearch binds to localhost by default. Enable TLS and authentication for production (see [Enabling OpenSearch security](#enabling-opensearch-security-tls-13)).
 
 ### Configuring HTTPS with TLS 1.3
 

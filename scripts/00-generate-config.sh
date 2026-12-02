@@ -10,7 +10,7 @@
 #
 # Options:
 #   --force              Overwrite existing configuration file
-#   --profile PROFILE    Select version profile: 7.4, 23.x, 25.x, 26.1, 26.2 (default: 23.x)
+#   --profile PROFILE    Select version profile: 7.4, 23.x, 25.x, 26.1, 26.2, 26.3 (default: 23.x)
 #   --list-profiles      List available version profiles
 #
 # Examples:
@@ -165,7 +165,7 @@ main() {
                 echo ""
                 echo "Options:"
                 echo "  --force              Overwrite existing configuration"
-                echo "  --profile PROFILE    Select version profile: 7.4, 23.x, 25.x, 26.1, 26.2"
+                echo "  --profile PROFILE    Select version profile: 7.4, 23.x, 25.x, 26.1, 26.2, 26.3"
                 echo "  --list-profiles      List available version profiles"
                 echo "  --env-only           Only generate alfresco.env (skip versions.conf)"
                 echo "  -h, --help           Show this help message"

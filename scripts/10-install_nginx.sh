@@ -8,6 +8,8 @@
 # Prerequisites:
 # - Run 00-generate-config.sh first to create configuration
 # - Run 09-build_aca.sh to build ACA (optional but recommended)
+# - Run 09b-install_control_center.sh for Control Center at /admin/ (profiles
+#   that set CONTROL_CENTER_VERSION)
 # - Ubuntu 22.04 or 24.04
 # - sudo privileges
 #
@@ -27,6 +29,7 @@ NGINX_SITES_AVAILABLE="/etc/nginx/sites-available"
 NGINX_SITES_ENABLED="/etc/nginx/sites-enabled"
 NGINX_CONF_NAME="alfresco"
 WEB_ROOT="/var/www/alfresco-content-app"
+CC_WEB_ROOT="/var/www/alfresco-control-center"
 
 # -----------------------------------------------------------------------------
 # Main Installation
@@ -162,6 +165,26 @@ create_nginx_config() {
     # Determine backend URL
     local backend_url="http://${ALFRESCO_HOST}:${TOMCAT_HTTP_PORT}"
     
+    # Alfresco Control Center (only when 09b-install_control_center.sh installed it)
+    local control_center_block=""
+    if [ -f "${CC_WEB_ROOT}/index.html" ]; then
+        sudo chown -R www-data:www-data "$CC_WEB_ROOT"
+        control_center_block="
+    # ---------------------------------------------------------------------
+    # Alfresco Control Center (administration UI)
+    # ---------------------------------------------------------------------
+    location = /admin {
+        return 301 /admin/;
+    }
+
+    location /admin/ {
+        alias ${CC_WEB_ROOT}/;
+        index index.html;
+    }
+"
+        log_info "  Control Center: ${CC_WEB_ROOT} at /admin/"
+    fi
+
     log_info "Creating Nginx site configuration..."
     log_info "  Server name: ${NGINX_SERVER_NAME}"
     log_info "  Listen port: ${NGINX_HTTP_PORT}"
@@ -286,7 +309,7 @@ server {
     location /share/ {
         proxy_pass http://alfresco_backend;
     }
-
+${control_center_block}
     # ---------------------------------------------------------------------
     # WebDAV Support (optional)
     # ---------------------------------------------------------------------
@@ -497,6 +520,9 @@ verify_installation() {
     log_info "  ACA:       http://${NGINX_SERVER_NAME}:${NGINX_HTTP_PORT}/"
     log_info "  Alfresco:  http://${NGINX_SERVER_NAME}:${NGINX_HTTP_PORT}/alfresco/"
     log_info "  Share:     http://${NGINX_SERVER_NAME}:${NGINX_HTTP_PORT}/share/"
+    if [ -f "${CC_WEB_ROOT}/index.html" ]; then
+        log_info "  Control Center: http://${NGINX_SERVER_NAME}:${NGINX_HTTP_PORT}/admin/"
+    fi
     log_info "  Health:    http://${NGINX_SERVER_NAME}:${NGINX_HTTP_PORT}/nginx-health"
     log_info ""
     log_info "All verifications passed"

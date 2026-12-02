@@ -111,7 +111,7 @@ verify_prerequisites() {
     local errors=0
 
     local dist_file
-    dist_file=$(find "$DOWNLOAD_DIR" -name "alfresco-elasticsearch-batch-indexing-distribution-*.zip" 2>/dev/null | head -1)
+    dist_file=$(find_download "$DOWNLOAD_DIR" "alfresco-elasticsearch-batch-indexing-distribution" "${BATCH_INDEXER_VERSION:-}" "zip")
 
     if [ -z "$dist_file" ] || [ ! -f "$dist_file" ]; then
         log_error "Batch indexer distribution not found in $DOWNLOAD_DIR"
@@ -137,7 +137,7 @@ extract_batch_indexer() {
 
     local bi_home="${ALFRESCO_HOME}/batch-indexer"
     local dist_file
-    dist_file=$(find "$DOWNLOAD_DIR" -name "alfresco-elasticsearch-batch-indexing-distribution-*.zip" | head -1)
+    dist_file=$(find_download "$DOWNLOAD_DIR" "alfresco-elasticsearch-batch-indexing-distribution" "${BATCH_INDEXER_VERSION:-}" "zip")
 
     # Check if already installed
     if [ -d "$bi_home" ] && find "$bi_home" -maxdepth 1 -name "*-app.jar" | grep -q .; then

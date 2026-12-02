@@ -34,7 +34,6 @@ source "${SCRIPT_DIR}/common.sh"
 # Configuration
 # -----------------------------------------------------------------------------
 DOWNLOAD_DIR="${SCRIPT_DIR}/../downloads"
-NEXUS_BASE_URL="https://nexus.alfresco.com/nexus"
 
 # -----------------------------------------------------------------------------
 # Helpers
@@ -219,7 +218,7 @@ verify_prerequisites() {
 
     # Check transform JAR exists
     local transform_jar
-    transform_jar=$(find "$DOWNLOAD_DIR" -name "alfresco-transform-core-aio-*.jar" 2>/dev/null | head -1)
+    transform_jar=$(find_download "$DOWNLOAD_DIR" "alfresco-transform-core-aio" "${ALFRESCO_TRANSFORM_VERSION:-}" "jar")
 
     if [ -z "$transform_jar" ] || [ ! -f "$transform_jar" ]; then
         log_error "Transform Core JAR not found in $DOWNLOAD_DIR"
@@ -291,11 +290,7 @@ install_pdf_renderer() {
 
     if [ "${USE_LATEST_VERSIONS:-false}" = "true" ]; then
         log_info "Fetching latest PDF Renderer version..."
-        pdf_renderer_version=$(curl -s "${NEXUS_BASE_URL}/service/rest/repository/browse/releases/org/alfresco/alfresco-pdf-renderer/" \
-            | sed -n 's/.*<a href="\([^"]*\)\/">.*/\1/p' \
-            | grep -E '^[0-9]+(\.[0-9]+)*$' \
-            | sort -V \
-            | tail -n 1)
+        pdf_renderer_version=$(fetch_latest_maven_version "alfresco-pdf-renderer")
     fi
 
     # Fall back to pinned version
@@ -304,7 +299,7 @@ install_pdf_renderer() {
     log_info "Using PDF Renderer version: $pdf_renderer_version"
 
     # Download
-    local download_url="${NEXUS_BASE_URL}/repository/releases/org/alfresco/alfresco-pdf-renderer/${pdf_renderer_version}/alfresco-pdf-renderer-${pdf_renderer_version}-${PDF_RENDERER_ARCH}.tgz"
+    local download_url="${ALFRESCO_MAVEN_URL}/alfresco-pdf-renderer/${pdf_renderer_version}/alfresco-pdf-renderer-${pdf_renderer_version}-${PDF_RENDERER_ARCH}.tgz"
     local download_file="/tmp/alfresco-pdf-renderer-${pdf_renderer_version}-${PDF_RENDERER_ARCH}.tgz"
 
     log_info "Downloading from: $download_url"
@@ -337,7 +332,7 @@ install_transform_core() {
 
     local transform_home="${ALFRESCO_HOME}/transform"
     local transform_jar
-    transform_jar=$(find "$DOWNLOAD_DIR" -name "alfresco-transform-core-aio-*.jar" | head -1)
+    transform_jar=$(find_download "$DOWNLOAD_DIR" "alfresco-transform-core-aio" "${ALFRESCO_TRANSFORM_VERSION:-}" "jar")
     local jar_filename
     jar_filename=$(basename "$transform_jar")
 
