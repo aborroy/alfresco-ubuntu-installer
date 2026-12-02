@@ -103,7 +103,7 @@ verify_prerequisites() {
 
     # Check downloads exist
     local dist_file
-    dist_file=$(find "$DOWNLOAD_DIR" -name "alfresco-content-services-community-distribution-*.zip" 2>/dev/null | head -1)
+    dist_file=$(find_download "$DOWNLOAD_DIR" "alfresco-content-services-community-distribution" "${ALFRESCO_VERSION:-}" "zip")
 
     if [ -z "$dist_file" ] || [ ! -f "$dist_file" ]; then
         log_error "Alfresco distribution not found in $DOWNLOAD_DIR"
@@ -188,7 +188,7 @@ extract_alfresco_distribution() {
     log_step "Extracting Alfresco distribution..."
 
     local dist_file
-    dist_file=$(find "$DOWNLOAD_DIR" -name "alfresco-content-services-community-distribution-*.zip" | head -1)
+    dist_file=$(find_download "$DOWNLOAD_DIR" "alfresco-content-services-community-distribution" "${ALFRESCO_VERSION:-}" "zip")
 
     if [ -z "$dist_file" ] || [ ! -f "$dist_file" ]; then
         log_error "Alfresco distribution not found in $DOWNLOAD_DIR"

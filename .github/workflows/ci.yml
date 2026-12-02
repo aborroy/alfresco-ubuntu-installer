@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [7.4, 23.x, 25.x, 26.1, 26.2]
+        profile: [7.4, 23.x, 25.x, 26.1, 26.2, 26.3]
     
     steps:
       - name: Checkout repository
@@ -105,7 +105,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [23.x, 26.1, 26.2]
+        profile: [23.x, 26.1, 26.2, 26.3]
 
     # Allow job to continue to collect all errors
     continue-on-error: false
@@ -124,7 +124,8 @@ jobs:
 
       - name: Create ubuntu user
         run: |
-          sudo useradd -m -s /bin/bash ubuntu
+          # Newer ubuntu-24.04 runner images already have an 'ubuntu' user
+          id ubuntu >/dev/null 2>&1 || sudo useradd -m -s /bin/bash ubuntu
           sudo usermod -aG sudo ubuntu
           echo "ubuntu ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ubuntu
 
@@ -183,6 +184,12 @@ jobs:
         run: |
           echo "=== Installing Transform Service ==="
           bash scripts/08-install_transform.sh
+
+      - name: Install Control Center
+        run: |
+          echo "=== Installing Control Center ==="
+          # Skips itself when the profile does not set CONTROL_CENTER_VERSION
+          bash scripts/09b-install_control_center.sh
 
       # Note: ACA build is optional and time-consuming
       # Uncomment if you want to test the full stack
@@ -280,6 +287,14 @@ jobs:
           
           echo "Testing Transform Service..."
           curl -sf http://localhost:8090/actuator/health > /dev/null && echo "Transform Service is healthy" || echo "✗ Transform Service not responding"
+
+          source config/versions.conf
+          if [ -n "${CONTROL_CENTER_VERSION:-}" ]; then
+            echo "Testing Control Center..."
+            curl -sf http://localhost/admin/ | grep -q "<title>Alfresco Control Center</title>" || { echo "Control Center not served at /admin/"; exit 1; }
+            curl -sf http://localhost/admin/app.config.json | grep -q '"providers": "ECM"' || { echo "Control Center app.config.json not configured"; exit 1; }
+            echo "Control Center is served at /admin/"
+          fi
 
       - name: Collect logs on failure
         if: failure()

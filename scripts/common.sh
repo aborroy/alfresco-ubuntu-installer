@@ -220,6 +220,38 @@ pg_execute() {
 }
 
 # -----------------------------------------------------------------------------
+# Alfresco Maven Repository
+# -----------------------------------------------------------------------------
+# Public Maven repository for Alfresco Community artifacts (distribution ZIP,
+# Share WAR, Search Services, batch indexer, Transform Core, PDF renderer).
+# Releases up to 26.2 are also on Nexus; 26.3.0 and later are only here.
+ALFRESCO_MAVEN_URL="${ALFRESCO_MAVEN_URL:-https://artifacts.hyland.dev/public/alfresco-public/maven/org/alfresco}"
+
+# Prints the highest numeric release of an artifact, read from its
+# maven-metadata.xml. Prints nothing if the metadata cannot be read.
+fetch_latest_maven_version() {
+    local artifact=$1
+    curl -fsSL "${ALFRESCO_MAVEN_URL}/${artifact}/maven-metadata.xml" 2>/dev/null \
+        | grep -o '<version>[^<]*</version>' \
+        | sed 's:<version>\(.*\)</version>:\1:' \
+        | grep -E '^[0-9]+(\.[0-9]+)*(-[0-9]+)?$' \
+        | sort -V \
+        | tail -n 1
+}
+
+# Prints the path of a downloaded artifact: <dir>/<prefix>-<version>.<ext> when it
+# exists, otherwise the highest version matching <prefix>-*.<ext>. This avoids
+# picking a file left by another version in the download directory.
+find_download() {
+    local dir=$1 prefix=$2 version=$3 ext=$4
+    if [ -n "$version" ] && [ -f "${dir}/${prefix}-${version}.${ext}" ]; then
+        echo "${dir}/${prefix}-${version}.${ext}"
+        return
+    fi
+    find "$dir" -name "${prefix}-*.${ext}" 2>/dev/null | sort -V | tail -n 1
+}
+
+# -----------------------------------------------------------------------------
 # Version Fetching (for USE_LATEST_VERSIONS=true)
 # -----------------------------------------------------------------------------
 fetch_latest_version() {

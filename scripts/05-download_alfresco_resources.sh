@@ -12,7 +12,7 @@
 #
 # Prerequisites:
 # - Run 00-generate-config.sh first to create configuration
-# - Internet connectivity to nexus.alfresco.com
+# - Internet connectivity to artifacts.hyland.dev (Alfresco Maven repository)
 #
 # Usage:
 #   bash scripts/05-download_alfresco_resources.sh
@@ -26,9 +26,7 @@ source "${SCRIPT_DIR}/common.sh"
 # -----------------------------------------------------------------------------
 # Configuration
 # -----------------------------------------------------------------------------
-NEXUS_BASE_URL="https://nexus.alfresco.com/nexus"
-NEXUS_BROWSE_URL="${NEXUS_BASE_URL}/service/rest/repository/browse/releases/org/alfresco"
-NEXUS_DOWNLOAD_URL="${NEXUS_BASE_URL}/repository/releases/org/alfresco"
+# Artifact downloads use ALFRESCO_MAVEN_URL from common.sh.
 
 # -----------------------------------------------------------------------------
 # Main
@@ -74,9 +72,9 @@ determine_versions() {
     if [ "${USE_LATEST_VERSIONS:-false}" = "true" ]; then
         log_warn "USE_LATEST_VERSIONS is enabled - fetching latest versions..."
         
-        ALFRESCO_VERSION_ACTUAL=$(fetch_latest_nexus_version "alfresco-content-services-community-distribution")
-        ALFRESCO_SEARCH_VERSION_ACTUAL=$(fetch_latest_nexus_version "alfresco-search-services")
-        ALFRESCO_TRANSFORM_VERSION_ACTUAL=$(fetch_latest_nexus_version "alfresco-transform-core-aio")
+        ALFRESCO_VERSION_ACTUAL=$(fetch_latest_maven_version "alfresco-content-services-community-distribution")
+        ALFRESCO_SEARCH_VERSION_ACTUAL=$(fetch_latest_maven_version "alfresco-search-services")
+        ALFRESCO_TRANSFORM_VERSION_ACTUAL=$(fetch_latest_maven_version "alfresco-transform-core-aio")
         
         # Fall back to pinned versions if fetch fails
         ALFRESCO_VERSION_ACTUAL="${ALFRESCO_VERSION_ACTUAL:-$ALFRESCO_VERSION}"
@@ -99,20 +97,6 @@ determine_versions() {
         log_info "Alfresco Search Services:  ${ALFRESCO_SEARCH_VERSION_ACTUAL}"
     fi
     log_info "Alfresco Transform Core:   ${ALFRESCO_TRANSFORM_VERSION_ACTUAL}"
-}
-
-# -----------------------------------------------------------------------------
-# Fetch Latest Version from Nexus
-# -----------------------------------------------------------------------------
-fetch_latest_nexus_version() {
-    local artifact=$1
-    local browse_url="${NEXUS_BROWSE_URL}/${artifact}/"
-    
-    curl -s "$browse_url" \
-        | sed -n 's/.*<a href="\(.*\)\/">.*/\1/p' \
-        | grep -E '^[0-9]+(\.[0-9]+)*$' \
-        | sort -V \
-        | tail -n 1
 }
 
 # -----------------------------------------------------------------------------
@@ -191,7 +175,7 @@ download_alfresco_distribution() {
     local artifact="alfresco-content-services-community-distribution"
     local version="$ALFRESCO_VERSION_ACTUAL"
     local filename="${artifact}-${version}.zip"
-    local url="${NEXUS_DOWNLOAD_URL}/${artifact}/${version}/${filename}"
+    local url="${ALFRESCO_MAVEN_URL}/${artifact}/${version}/${filename}"
     local dest_file="${DOWNLOAD_DIR}/${filename}"
     
     if ! download_file "$url" "$dest_file" "Alfresco Content Services ${version}"; then
@@ -216,7 +200,7 @@ download_share_war() {
     local artifact="share"
     local version="$SHARE_VERSION"
     local filename="share-${version}.war"
-    local url="${NEXUS_DOWNLOAD_URL}/${artifact}/${version}/${filename}"
+    local url="${ALFRESCO_MAVEN_URL}/${artifact}/${version}/${filename}"
     local dest_file="${DOWNLOAD_DIR}/${filename}"
 
     if ! download_file "$url" "$dest_file" "Share ${version}"; then
@@ -236,7 +220,7 @@ download_search_services() {
     local artifact="alfresco-search-services"
     local version="$ALFRESCO_SEARCH_VERSION_ACTUAL"
     local filename="${artifact}-${version}.zip"
-    local url="${NEXUS_DOWNLOAD_URL}/${artifact}/${version}/${filename}"
+    local url="${ALFRESCO_MAVEN_URL}/${artifact}/${version}/${filename}"
     local dest_file="${DOWNLOAD_DIR}/${filename}"
     
     if ! download_file "$url" "$dest_file" "Alfresco Search Services ${version}"; then
@@ -286,7 +270,7 @@ download_batch_indexer() {
     local artifact="alfresco-elasticsearch-batch-indexing-distribution"
     local version="$BATCH_INDEXER_VERSION"
     local filename="${artifact}-${version}.zip"
-    local url="${NEXUS_DOWNLOAD_URL}/${artifact}/${version}/${filename}"
+    local url="${ALFRESCO_MAVEN_URL}/${artifact}/${version}/${filename}"
     local dest_file="${DOWNLOAD_DIR}/${filename}"
 
     if ! download_file "$url" "$dest_file" "Batch Indexer ${version}"; then
@@ -304,7 +288,7 @@ download_transform_core() {
     local artifact="alfresco-transform-core-aio"
     local version="$ALFRESCO_TRANSFORM_VERSION_ACTUAL"
     local filename="${artifact}-${version}.jar"
-    local url="${NEXUS_DOWNLOAD_URL}/${artifact}/${version}/${filename}"
+    local url="${ALFRESCO_MAVEN_URL}/${artifact}/${version}/${filename}"
     local dest_file="${DOWNLOAD_DIR}/${filename}"
     
     if ! download_file "$url" "$dest_file" "Alfresco Transform Core ${version}"; then
