@@ -124,7 +124,8 @@ jobs:
 
       - name: Create ubuntu user
         run: |
-          sudo useradd -m -s /bin/bash ubuntu
+          # Newer ubuntu-24.04 runner images already have an 'ubuntu' user
+          id ubuntu >/dev/null 2>&1 || sudo useradd -m -s /bin/bash ubuntu
           sudo usermod -aG sudo ubuntu
           echo "ubuntu ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ubuntu
 
